@@ -1,0 +1,5 @@
+all:
+  hosts:
+    test-device:
+      ansible_connection: local
+

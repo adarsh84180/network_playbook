@@ -1,0 +1,44 @@
+---
+- name: "Retrieve and Parse Configuration from OpenText NA"
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    input_vars:
+      cmd:
+        name: "show_device_config"
+        vars:
+          host: "{{ hostname }}"
+      na_server:
+        na_host: "hpna.wellsfargo.com"
+        na_ca_bundle: "/etc/ssl/certs/wf-cabundle.crt"
+        na_verify_ssl: true
+        na_rate_limit: 2.0
+
+  tasks:
+    - name: "Run Show Device Config on OpenText NA"
+      opentext.network_automation.execute:
+        input_vars: "{{ input_vars }}"
+      register: na_output
+
+    - name: "Prepare parser input"
+      set_fact:
+        parser_input:
+          input_vars:
+            cmd_output: "{{ na_output.result.output }}"
+
+    - name: "Parse Configuration Output"
+      sni.cli_parser.parse:
+        input_vars: "{{ parser_input.input_vars }}"
+      register: parsed_result
+
+    - name: "Save Parsed Configuration to JSON"
+      copy:
+        content: "{{ parsed_result.result | to_nice_json }}"
+        dest: "./{{ hostname }}_parsed.json"
+
+    - name: "Show Output File Path"
+      debug:
+        msg: "Parsed configuration saved to ./{{ hostname }}_parsed.json"
+
